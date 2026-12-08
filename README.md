@@ -1,4 +1,4 @@
-# border-max
+# Border-Max
 
 Minimal xfwm4 themes for XFCE, plus a small daemon that changes the window border color when the active window is maximized.
 
@@ -44,7 +44,7 @@ It stops any running instance first, so you can run it again after changing some
 The daemon starts automatically at login. To run it by hand, with other themes if you like:
 
 ```sh
-border-max [NORMAL_THEME [MAXIMIZED_THEME]]   # defaults: Border Border-Max
+border-max [NORMAL_THEME [MAXIMIZED_THEME]]  # defaults: Border Border-Max
 ```
 
 Only one instance runs at a time: starting a new one replaces the old one. On exit it sets the normal theme again.
