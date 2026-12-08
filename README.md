@@ -90,14 +90,3 @@ python3 ../make-theme.py Border-Max '#E07A1F'
 ```
 
 The second argument is the active border color. The inactive colors, the border width (`W`) and the other values are at the top of the script. Run `./install.sh` again afterwards.
-
-
-
-
-## Files
-
-- `border-max`: the daemon
-- `border-max.desktop`: autostart entry
-- `install.sh`: installer
-- `make-theme.py`: theme generator
-- `themes/Border`, `themes/Border-Max`: generated themes
