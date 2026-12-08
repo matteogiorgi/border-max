@@ -1,0 +1,98 @@
+#!/bin/sh
+# bordo-max: usa il tema xfwm4 $MAX quando la finestra attiva e' massimizzata,
+# e $NORM in tutti gli altri casi.
+#
+# Gli eventi X (xprop -spy) servono solo a "svegliare" lo script: a ogni
+# risveglio rilegge da zero finestra attiva, suo stato e tema impostato,
+# quindi un evento vecchio o perso non puo' lasciarlo nello stato sbagliato.
+# Un battito ogni 2 s corregge comunque qualsiasi deriva.
+#
+# uso: bordo-max [TEMA_NORMALE [TEMA_MASSIMIZZATO]]
+# registro dei cambi di tema: $XDG_RUNTIME_DIR/bordo-max.log
+
+NORM=${1:-Bordo}
+MAX=${2:-Bordo-Max}
+run=${XDG_RUNTIME_DIR:-/tmp}
+pidf=$run/bordo-max.pid
+log=$run/bordo-max.log
+
+# una sola istanza: se ce n'e' gia' una attiva, la sostituisce
+old=$(cat "$pidf" 2>/dev/null)
+[ -n "$old" ] && kill "$old" 2>/dev/null && sleep 0.3
+echo $$ > "$pidf"
+
+fifo=$run/bordo-max.$$
+mkfifo "$fifo" || exit 1
+exec 3<>"$fifo"
+rm -f "$fifo"
+
+root= spy= tick= watched=
+
+cleanup() {
+    kill $root $spy $tick 2>/dev/null
+    xfconf-query -c xfwm4 -p /general/theme -s "$NORM"
+    [ "$(cat "$pidf" 2>/dev/null)" = "$$" ] && rm -f "$pidf"
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+trap '' HUP     # chiudere il terminale da cui e' stato lanciato non lo uccide
+
+logm() {
+    printf '%s %s\n' "$(date +%T)" "$*" >> "$log"
+}
+
+alive() {
+    [ -n "$1" ] && kill -0 "$1" 2>/dev/null
+}
+
+update() {
+    # sorgente eventi sulla finestra radice: se e' morta, rilanciala
+    if ! alive "$root"; then
+        [ -n "$root" ] && logm "osservatore root morto, lo rilancio"
+        xprop -spy -root _NET_ACTIVE_WINDOW >&3 2>/dev/null &
+        root=$!
+    fi
+
+    a=$(xprop -root _NET_ACTIVE_WINDOW 2>/dev/null)
+    case $a in
+    *'window id # 0x'*) w=${a##*# }; w=${w%%,*} ;;
+    *) w= ;;
+    esac
+    [ "$w" = 0x0 ] && w=
+
+    # osserva i cambi di stato della finestra attiva
+    if [ "$w" != "$watched" ] || { [ -n "$w" ] && ! alive "$spy"; }; then
+        [ -n "$spy" ] && kill "$spy" 2>/dev/null
+        spy= watched=$w
+        if [ -n "$w" ]; then
+            xprop -spy -id "$w" _NET_WM_STATE >&3 2>/dev/null &
+            spy=$!
+        fi
+    fi
+
+    t=$NORM s=
+    if [ -n "$w" ]; then
+        s=$(xprop -id "$w" _NET_WM_STATE 2>/dev/null)
+        case $s in
+        *MAXIMIZED_VERT*MAXIMIZED_HORZ*|*MAXIMIZED_HORZ*MAXIMIZED_VERT*) t=$MAX ;;
+        esac
+    fi
+
+    cur=$(xfconf-query -c xfwm4 -p /general/theme)
+    if [ "$t" != "$cur" ]; then
+        logm "attiva=${w:-nessuna} stato=[${s#*= }] $cur -> $t"
+        xfconf-query -c xfwm4 -p /general/theme -s "$t"
+    fi
+}
+
+: > "$log"
+logm "avvio (pid $$)"
+
+# battito di sicurezza
+while sleep 2; do echo tick; done >&3 &
+tick=$!
+
+update
+while read -r _ <&3; do
+    update
+done

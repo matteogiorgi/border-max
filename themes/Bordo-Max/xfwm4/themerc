@@ -1,0 +1,13 @@
+# Bordo - tema xfwm4 minimale
+button_layout=|
+button_offset=2
+button_spacing=0
+full_width_title=true
+show_app_icon=false
+title_alignment=left
+title_shadow_active=false
+title_shadow_inactive=false
+title_vertical_offset_active=0
+title_vertical_offset_inactive=0
+active_text_color=#E07A1F
+inactive_text_color=#6B6B6B
