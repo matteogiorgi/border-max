@@ -96,10 +96,8 @@ The second argument is the active border color. The inactive colors, the border 
 
 ## Files
 
-| File                                 | Purpose          |
-|--------------------------------------|------------------|
-| `border-max`                         | the daemon       |
-| `border-max.desktop`                 | autostart entry  |
-| `install.sh`                         | installer        |
-| `make-theme.py`                      | theme generator  |
-| `themes/Border`, `themes/Border-Max` | generated themes |
+- `border-max`: the daemon
+- `border-max.desktop`: autostart entry
+- `install.sh`: installer
+- `make-theme.py`: theme generator
+- `themes/Border`, `themes/Border-Max`: generated themes
