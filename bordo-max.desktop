@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=bordo-max
-Comment=Cambia il colore del bordo quando la finestra attiva è massimizzata
-Exec=sh -c 'exec "$HOME/.local/bin/bordo-max"'
-OnlyShowIn=XFCE;

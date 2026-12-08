@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=border-max
+Comment=Change the border color when the active window is maximized
+Exec=sh -c 'exec "$HOME/.local/bin/border-max"'
+OnlyShowIn=XFCE;

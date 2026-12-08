@@ -1,7 +1,11 @@
+"""Generate a minimal xfwm4 theme: flat 4 px border, no buttons, no title.
+
+usage: python3 make-theme.py [NAME [ACTIVE_COLOR]]   (writes NAME/xfwm4/ in the current directory)
+"""
 import os, sys
-NAME=sys.argv[1] if len(sys.argv)>1 else 'Bordo'
+NAME=sys.argv[1] if len(sys.argv)>1 else 'Border'
 ACT=sys.argv[2] if len(sys.argv)>2 else '#3B7DDD'
-W=4; H=W; BW=W; G=0   # tutti i lati uguali, nessun bottone
+W=4; H=W; BW=W; G=0   # all sides equal, no buttons
 C={'active':dict(bg=ACT,pre='#5A95EA',prs='#2A64B8',fg='#FFFFFF'),
    'inactive':dict(bg='#6B6B6B',pre='#7E7E7E',prs='#595959',fg='#BDBDBD')}
 D=NAME+'/xfwm4'; os.makedirs(D,exist_ok=True)
@@ -33,7 +37,7 @@ for st,c in C.items():
             xpm(f'{b}-pressed',BW,H,f,[c['prs'],c['fg']])
         else:
             xpm(f'{b}-inactive',BW,H,f,[c['bg'],c['fg']])
-open(f'{D}/themerc','w').write(f"""# Bordo - tema xfwm4 minimale
+open(f'{D}/themerc','w').write(f"""# Border - minimal xfwm4 theme
 button_layout=|
 button_offset=2
 button_spacing=0

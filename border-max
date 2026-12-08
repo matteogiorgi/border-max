@@ -1,0 +1,80 @@
+#!/bin/sh
+# border-max: use the xfwm4 theme $MAX when the active window is maximized,
+# and $NORM otherwise. Event-driven (xprop -spy), no polling.
+#
+# Events only wake the script up: on every wakeup it re-reads the active
+# window and its state, so a late event from a window that is no longer
+# active cannot force the wrong theme.
+#
+# usage: border-max [NORMAL_THEME [MAXIMIZED_THEME]]
+# theme changes are logged to $XDG_RUNTIME_DIR/border-max.log
+
+NORM=${1:-Border}
+MAX=${2:-Border-Max}
+run=${XDG_RUNTIME_DIR:-/tmp}
+pidf=$run/border-max.pid
+log=$run/border-max.log
+
+# single instance: if one is already running, replace it
+old=$(cat "$pidf" 2>/dev/null)
+[ -n "$old" ] && kill "$old" 2>/dev/null && sleep 0.3
+echo $$ > "$pidf"
+
+fifo=$run/border-max.$$
+mkfifo "$fifo" || exit 1
+exec 3<>"$fifo"
+rm -f "$fifo"
+
+root= spy= watched=
+# Watchers are stopped with SIGKILL: a child just forked by dash briefly
+# inherits the TERM trap below, and a SIGTERM that arrives before the exec is
+# lost, leaving an orphan xprop that keeps writing into the fifo.
+trap 'kill -KILL $root $spy 2>/dev/null; xfconf-query -c xfwm4 -p /general/theme -s "$NORM"; [ "$(cat "$pidf" 2>/dev/null)" = $$ ] && rm -f "$pidf"' EXIT
+trap 'exit 0' INT TERM
+trap '' HUP     # closing the terminal it was started from does not kill it
+
+update() {
+    a=$(xprop -root _NET_ACTIVE_WINDOW 2>/dev/null)
+    case $a in
+    *'window id # 0x'*) w=${a##*# }; w=${w%%,*} ;;
+    *) w= ;;
+    esac
+    [ "$w" = 0x0 ] && w=
+
+    # watch state changes of the active window only
+    if [ "$w" != "$watched" ]; then
+        [ -n "$spy" ] && kill -KILL "$spy" 2>/dev/null
+        spy= watched=$w
+        if [ -n "$w" ]; then
+            xprop -spy -id "$w" _NET_WM_STATE >&3 2>/dev/null &
+            spy=$!
+        fi
+    fi
+
+    t=$NORM s=
+    if [ -n "$w" ]; then
+        s=$(xprop -id "$w" _NET_WM_STATE 2>/dev/null)
+        case $s in
+        *MAXIMIZED_VERT*MAXIMIZED_HORZ*|*MAXIMIZED_HORZ*MAXIMIZED_VERT*) t=$MAX ;;
+        esac
+    fi
+
+    # compare with the theme actually set, not with a remembered value
+    cur=$(xfconf-query -c xfwm4 -p /general/theme)
+    if [ "$t" != "$cur" ]; then
+        printf '%s active=%s state=[%s] %s -> %s\n' \
+            "$(date +%T)" "${w:-none}" "${s#*= }" "$cur" "$t" >> "$log"
+        xfconf-query -c xfwm4 -p /general/theme -s "$t"
+    fi
+}
+
+: > "$log"
+printf '%s start (pid %s)\n' "$(date +%T)" $$ >> "$log"
+
+# active window changes -> fifo
+xprop -spy -root _NET_ACTIVE_WINDOW >&3 2>/dev/null &
+root=$!
+
+while read -r _ <&3; do
+    update
+done
