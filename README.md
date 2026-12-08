@@ -1,4 +1,4 @@
-# Border-Max
+# xfwm4 simple border theme
 
 Minimal xfwm4 themes for XFCE, plus a small daemon that changes the window border color when the active window is maximized.
 
