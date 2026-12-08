@@ -2,9 +2,12 @@
 # Install the Border/Border-Max themes and the border-max daemon. Can be run from any directory.
 set -e
 dir=$(cd "$(dirname "$0")" && pwd)
-[ -d "$dir/themes/Border" ] || { echo "themes not found in $dir/themes" >&2; exit 1; }
+[ -d "$dir/themes/Border" ] || {
+    echo "themes not found in $dir/themes" >&2
+    exit 1
+}
 
-pkill -f "$HOME/.local/bin/border-max" 2>/dev/null || true   # stop old instances
+pkill -f "$HOME/.local/bin/border-max" 2>/dev/null || true # stop old instances
 sleep 1
 mkdir -p "$HOME/.themes" "$HOME/.local/bin" "$HOME/.config/autostart"
 rm -rf "$HOME/.themes/Border" "$HOME/.themes/Border-Max"

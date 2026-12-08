@@ -18,7 +18,7 @@ log=$run/border-max.log
 # single instance: if one is already running, replace it
 old=$(cat "$pidf" 2>/dev/null)
 [ -n "$old" ] && kill "$old" 2>/dev/null && sleep 0.3
-echo $$ > "$pidf"
+echo $$ >"$pidf"
 
 fifo=$run/border-max.$$
 mkfifo "$fifo" || exit 1
@@ -31,12 +31,15 @@ root= spy= watched=
 # lost, leaving an orphan xprop that keeps writing into the fifo.
 trap 'kill -KILL $root $spy 2>/dev/null; xfconf-query -c xfwm4 -p /general/theme -s "$NORM"; [ "$(cat "$pidf" 2>/dev/null)" = $$ ] && rm -f "$pidf"' EXIT
 trap 'exit 0' INT TERM
-trap '' HUP     # closing the terminal it was started from does not kill it
+trap '' HUP # closing the terminal it was started from does not kill it
 
 update() {
     a=$(xprop -root _NET_ACTIVE_WINDOW 2>/dev/null)
     case $a in
-    *'window id # 0x'*) w=${a##*# }; w=${w%%,*} ;;
+    *'window id # 0x'*)
+        w=${a##*# }
+        w=${w%%,*}
+        ;;
     *) w= ;;
     esac
     [ "$w" = 0x0 ] && w=
@@ -55,7 +58,7 @@ update() {
     if [ -n "$w" ]; then
         s=$(xprop -id "$w" _NET_WM_STATE 2>/dev/null)
         case $s in
-        *MAXIMIZED_VERT*MAXIMIZED_HORZ*|*MAXIMIZED_HORZ*MAXIMIZED_VERT*) t=$MAX ;;
+        *MAXIMIZED_VERT*MAXIMIZED_HORZ* | *MAXIMIZED_HORZ*MAXIMIZED_VERT*) t=$MAX ;;
         esac
     fi
 
@@ -63,13 +66,13 @@ update() {
     cur=$(xfconf-query -c xfwm4 -p /general/theme)
     if [ "$t" != "$cur" ]; then
         printf '%s active=%s state=[%s] %s -> %s\n' \
-            "$(date +%T)" "${w:-none}" "${s#*= }" "$cur" "$t" >> "$log"
+            "$(date +%T)" "${w:-none}" "${s#*= }" "$cur" "$t" >>"$log"
         xfconf-query -c xfwm4 -p /general/theme -s "$t"
     fi
 }
 
-: > "$log"
-printf '%s start (pid %s)\n' "$(date +%T)" $$ >> "$log"
+: >"$log"
+printf '%s start (pid %s)\n' "$(date +%T)" $$ >>"$log"
 
 # active window changes -> fifo
 xprop -spy -root _NET_ACTIVE_WINDOW >&3 2>/dev/null &
