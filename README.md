@@ -43,7 +43,7 @@ It stops any running instance first, so you can run it again after changing some
 
 The daemon starts automatically at login. To run it by hand, with other themes if you like:
 
-```text
+```
 border-max [NORMAL_THEME [MAXIMIZED_THEME]]  # defaults: Border Border-Max
 ```
 
